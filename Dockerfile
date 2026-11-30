@@ -1,0 +1,15 @@
+FROM dolfinx/dolfinx:v0.10.0-r1-amd64
+
+ARG REPO_URL="https://github.com/NiklasVin/sdc-library.git"
+
+#RUN apt-get update && apt-get install -y --no-install-recommends git
+
+WORKDIR /workspace
+
+RUN git clone "https://github.com/NiklasVin/sdc-library.git" /workspace/repo
+
+WORKDIR /workspace/repo
+
+RUN pip install --no-cache-dir -e .
+
+CMD ["/bin/bash"]
