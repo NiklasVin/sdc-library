@@ -1,0 +1,4 @@
+sdc_env
+sdc_solve.egg-info
+*.zip
+__pycache__
