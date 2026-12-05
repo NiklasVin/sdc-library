@@ -1,6 +1,4 @@
-import sdc.sdc_solve as ssolve
-import sdc.mlsdc_layer as ssolve
-from sdc.utils.interpolation_nodes import RadauIIA, IntegrationType
+from sdc.utils.interpolation_nodes import IntegrationType
 from biharmonic_base import BiharmonicBase
 from sdc.mlsdc_layer import MLSDC_Solver
 from sdc.predictor_schemes import PredictorScheme

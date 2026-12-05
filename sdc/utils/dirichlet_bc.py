@@ -5,7 +5,8 @@ class Dirichlet_BC():
         """Defines a dirichlet boundary condition
 
         Args:
-            dirichlet_bcs (dict): a dict, where the key is the subspace and the value is a list of pairs with (dofs, callable defining the bcs (the callable has an attribute t)). If the function space has no subspace (i.e. no mixed function space), set it to 0
+            dirichlet_bcs (dict): a dict, where the key is the subspace and the value is a list of pairs with (dofs, callable defining the bcs (the callable has an attribute t)). 
+                                    If the function space has no subspace (i.e. no mixed function space), set it to 0
         """
         self.dirichlet_bcs = dirichlet_bcs
         # check whether the structure is correct

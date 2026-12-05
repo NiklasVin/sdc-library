@@ -1,5 +1,4 @@
 import argparse
-from dolfinx.fem import petsc
 import numpy as np
 from sdc.utils import Plotter
 import ufl
@@ -10,7 +9,7 @@ from dolfinx import mesh, fem
 from dolfinx.fem.petsc import assemble_matrix, assemble_vector, create_vector
 from basix import ufl as basixufl
 import sympy as sp
-from dolfinx.fem.petsc import LinearProblem
+from petsc4py import PETSc
 
 def get_arguments():
     # add arguments to automate runs
@@ -21,10 +20,8 @@ def get_arguments():
     parser.add_argument('-max_dt', type=float, required=False, default=0.01)
     parser.add_argument('-initial_dt', type=float, required=False, default=0.01)
     parser.add_argument('-min_dt', type=float, required=False, default=1e-9)
-    # parser.add_argument('-adaptive_dt', type=bool, required=False, default=True)
     parser.add_argument('--adaptive_dt', action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument('-n_stages', type=int, required=False, default=2)
-    parser.add_argument('-elem_degree', type=int, required=False, default=1)
     args = parser.parse_args()
     
     assert args.t_end >= args.max_dt, "max_dt is greater than t_end"
@@ -61,7 +58,6 @@ def setup_problem():
 
     # arguments
     args = get_arguments()
-
     
     # use first order fspace
     nx, ny = args.nxny, args.nxny
@@ -78,16 +74,12 @@ def setup_problem():
     iv_c, iv_mu = initial_values_c_mu(kappa)
     iv_c = ExactSolution(iv_c)
 
-    #rng = np.random.default_rng(42)
-    #iv = lambda x: 0.125*rng.random(x.shape[1])-0.06125
-
     # current solution
     u_n = fem.Function(V_mixed)
     c_n, mu_n = ufl.split(u_n)
     u_n.sub(0).interpolate(iv_c) # directly apply iv
     
     # initialize mu correspondingly
-    from petsc4py import PETSc
     V_mu, map_V = V_mixed.sub(1).collapse()
     mu_res = fem.Function(V_mu)
     mu_trial = ufl.TrialFunction(V_mu)
@@ -98,7 +90,6 @@ def setup_problem():
     A = assemble_matrix(a)
     A.assemble()
     b = create_vector(fem.extract_function_spaces(L))
-    
     solver = PETSc.KSP().create(domain.comm)
     solver.setOperators(A)
     solver.setType(PETSc.KSP.Type.PREONLY)
@@ -108,13 +99,13 @@ def setup_problem():
             loc_b.set(0)
     assemble_vector(b, L)
     solver.solve(b, mu_res.x.petsc_vec)
+    # set mu
     u_n.x.array[map_V] = mu_res.x.array[:]
 
     # for current time step:
     # for new time step
     V_sub, _ = V_mixed.sub(0).collapse()
     new_approx_c = fem.Function(V_sub)
-    old_approx_c = fem.Function(V_sub)
     E_form_c_n = get_energy_form(c_n, kappa) # ufl expression for energy of old time step
     E_form_new = get_energy_form(new_approx_c, kappa) # ufl expression for energy of new time step
 
@@ -122,11 +113,12 @@ def setup_problem():
     # dc/dt = M * Laplace(F'(c) - kappa * Laplace(c))
     def dc_dt(us, vs, u_ns=None):
         return -M * ufl.dot(ufl.grad(us[1]), ufl.grad(vs[0])) * ufl.dx
-
-    #def f_mu(us, vs, u_ns):
-    #    return us[1] * vs[1] * ufl.dx - u_ns[0] * u_ns[0] * u_ns[0]  * vs[1] * ufl.dx + 3 * u_ns[0] * vs[1] * ufl.dx - 2 * us[0] * vs[1] * ufl.dx - kappa * ufl.dot(ufl.grad(us[0]), ufl.grad(vs[1])) * ufl.dx
+    # linearly stabilized CH
     def f_mu(us, vs, u_ns):
-        return us[1] * vs[1] * ufl.dx - us[0] ** 3 * vs[1] * ufl.dx + us[0] * vs[1] * ufl.dx - kappa * ufl.dot(ufl.grad(us[0]), ufl.grad(vs[1])) * ufl.dx
+        return us[1] * vs[1] * ufl.dx - u_ns[0] * u_ns[0] * u_ns[0]  * vs[1] * ufl.dx + 3 * u_ns[0] * vs[1] * ufl.dx - 2 * us[0] * vs[1] * ufl.dx - kappa * ufl.dot(ufl.grad(us[0]), ufl.grad(vs[1])) * ufl.dx
+    # implicit CH
+    #def f_mu(us, vs, u_ns):
+    #    return us[1] * vs[1] * ufl.dx - us[0] ** 3 * vs[1] * ufl.dx + us[0] * vs[1] * ufl.dx - kappa * ufl.dot(ufl.grad(us[0]), ufl.grad(vs[1])) * ufl.dx
 
 
     diff_eq = DifferentialEquation(f_mu, None, {0: dc_dt}, None)
@@ -135,7 +127,7 @@ def setup_problem():
     # create plotters
     timestep_plotter, energy_plotter, rejection_plotter, timestep_restriction_plotter, energy_residual_plotter = create_plotters()
     
-    return diff_eq, V_mixed, u_n, E_form_c_n, old_approx_c, new_approx_c, E_form_new, iv_c, dt, [timestep_plotter, energy_plotter, rejection_plotter, timestep_restriction_plotter, energy_residual_plotter], comm, comm_rank, args
+    return diff_eq, V_mixed, u_n, E_form_c_n, new_approx_c, E_form_new, iv_c, dt, [timestep_plotter, energy_plotter, rejection_plotter, timestep_restriction_plotter, energy_residual_plotter], comm, comm_rank, args
 
 
 def create_plotters():

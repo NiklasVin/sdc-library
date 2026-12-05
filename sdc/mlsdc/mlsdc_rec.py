@@ -1,15 +1,8 @@
 from .. import sdc_solve
 from .mlsdc_restriction_operation import L2_Projector
 from .fas import FAS_solver
-
-from mpi4py import MPI
-import ufl
-import basix.ufl as bufl
 from dolfinx import fem
-from petsc4py import PETSc
 import numpy as np
-import warnings
-from sdc.utils.differential_equation import DifferentialEquation
 from sdc.utils.dirichlet_bc import Dirichlet_BC
 
 class MLSDC_Rec():

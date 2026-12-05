@@ -5,8 +5,8 @@ import numpy as np
 from dolfinx import mesh, fem, default_real_type
 import basix.ufl as bufl
 from sdc.utils.differential_equation import DifferentialEquation
-from sdc.utils.dirichlet_bc import Dirichlet_BC
 import biharmonic_utils as biu
+import time
 
 class BiharmonicBase(ABC):
     
@@ -74,34 +74,42 @@ class BiharmonicBase(ABC):
         P1 = bufl.element("Lagrange", domain.basix_cell(), 3, dtype=default_real_type)
         V_mixed = fem.functionspace(domain, bufl.mixed_element([P1, P1]))
         
+        # get initial values (and boundary conditions)
         u_exact_f, w_exact_f = biu.get_exact_u_w(self.kappa)
         u_exact = biu.ExactSolution(t, u_exact_f)
         w_exact = biu.ExactSolution(t, w_exact_f)
         
+        
+        # mixed variational formulation
         def g(u, v, un=None):
             return self.kappa * ufl.inner(ufl.grad(u[1]), ufl.grad(v[0])) * ufl.dx
         
         def f(u, v, un=None):
             return -ufl.inner(ufl.grad(u[0]), ufl.grad(v[1])) * ufl.dx - u[1]*v[1]*ufl.dx
         
+        
+        # set up Differential equation
         diff_eq = DifferentialEquation(f, None, {0: g}, None)
         
+        # init sdc solver
         sdcsolver = self.setup_solver(V_mixed, diff_eq, comm, u_exact, w_exact)
 
+        #initial values
         u_0 = fem.Function(V_mixed)
         u_0.sub(0).interpolate(u_exact)
         u_0.sub(1).interpolate(w_exact)
 
-        
+        # solution variable
         u_n = fem.Function(V_mixed)
         u_n.interpolate(u_0)
         u_0.x.scatter_forward()
         u_n.x.scatter_forward()
         
         curr_t = 0.0
-        import time
+        
         start_time = time.time()
         
+        # time loop
         step = 0
         while step < num_steps or curr_t < self.T:
             curr_t, predicts = self.time_stepping(dt, u_n, curr_t, sdcsolver, comm_rank)

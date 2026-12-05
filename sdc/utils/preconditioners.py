@@ -1,6 +1,5 @@
 from scipy import linalg as la
 from scipy.optimize import differential_evolution, NonlinearConstraint, minimize_scalar
-from sdc.utils import interpolation_nodes
 from abc import ABC, abstractmethod
 import numpy as np
 
@@ -148,7 +147,6 @@ class Positive_Dt(Restricted_Preconditioner):
         # see notes: find minimum to sum_i=1^s-1(|tilde q_ss * q_si|)+ |tilde q_ss q_ss -1|
         
         # compute sum of off diagonal absolute values
-        #off_diags = np.sum(np.abs(butcher_A[-1, :-1]))
         def objective(q_tilde):
             ret_val = 0
             for i in range(len(butcher_A) - 1):
@@ -177,69 +175,3 @@ class Positive_Dt(Restricted_Preconditioner):
                 counter += 1
         A[-1][-1] = self.best_diagonal_entry # the diagonal entry
         return A
-    
-    
-
-class MIN_SR(Restricted_Preconditioner):
-    
-    def __init__(self,stages):
-        super().__init__(stages)
-        
-    def compute_Q_inv(self, x):
-        A = np.zeros((self.stages, self.stages), dtype=float)
-        counter = 0
-        for i in range(self.stages): # here, all entries must be determined
-            for j in range(i+1):
-                A[i][j] = x[counter]
-                counter += 1
-        return A
-    
-    
-    def reduce_spectral_radius(self, butcher_A, entry_bounds):
-        I = np.eye(self.stages)
-        
-        def compute_M(x):
-            """computes Q_inv*Q - I
-            """
-            Q_inv = self.compute_Q_inv(x)
-            return  Q_inv @ butcher_A - I
-        
-        def spectral_radius_objective(x):
-            """Defines what should be minimized (--> spectral radius)
-            """
-            # Calculate M = AB - I
-            M = compute_M(x)
-            # Get eigenvalues and return the maximum absolute value (spectral radius)
-            eigenvalues = np.linalg.eigvals(M)
-            return np.max(np.abs(eigenvalues))
-        
-        #constraints = self._build_constraint_ordered_diagonals()
-
-        # Run global optimization
-        result = differential_evolution(
-            spectral_radius_objective, 
-            bounds=entry_bounds,
-            #constraints=constraints,
-            strategy='best1bin',
-            maxiter=1000,
-            seed=42
-        )
-        #print(result)
-        return np.linalg.inv(self.compute_Q_inv(result.x))
-    
-    
-    
-    def get_optimal_matrix(self, butcher_A, bounds=None):
-        """Computes the optimal matrix based on the rule of the respective class"""
-        if bounds is None:
-            bounds = []
-            bounds_diag = (0.001, 10)
-            bounds_off_diag = (-10,10)
-            for i in range(self.stages):
-                for j in range(i + 1):
-                    if i==j:
-                        bounds.append(bounds_diag)
-                    else:
-                        bounds.append(bounds_off_diag)
-        res =self.reduce_spectral_radius(butcher_A, bounds)
-        return res

@@ -1,5 +1,4 @@
 from petsc4py import PETSc
-import sympy as sp
 from mpi4py import MPI
 import ufl
 from basix import ufl as bufl
@@ -17,32 +16,6 @@ import time
 
 from biharmonic_utils import get_exact_u_w, ExactSolution, get_argument_parser
 
-
-def compute_energy(curr_sol):
-    E = 0.5*ufl.inner(curr_sol, curr_sol)*ufl.dx
-    E_form = fem.form(E)
-    return fem.assemble_scalar(E_form)
-    
-def compute_energy_residual(E_prev, curr_predicts, butcher_b, curr_dt, kappa):
-    # compute current energy
-    new_u = curr_predicts[-1]
-    E_curr = compute_energy(new_u)
-    # estimate rhs
-    def form_rhs(u):
-        rhs_ufl = -kappa*ufl.inner(ufl.div(ufl.grad(u)), ufl.div(ufl.grad(u))) * ufl.dx
-        return fem.form(rhs_ufl)
-    residual = 0
-    # apply runge kutta
-    for idx, b_i in enumerate(butcher_b):
-        u = curr_predicts[idx]
-        rhs_form = form_rhs(u)
-        eval_rhs = fem.assemble_scalar(rhs_form)
-        residual += b_i*eval_rhs
-    residual *= curr_dt
-    residual += (E_prev - E_curr) # inverse sign because subtracted
-    return E_curr, residual
-
-
     
 parser = get_argument_parser()
 args = parser.parse_args()
@@ -56,7 +29,6 @@ t = 0.0  # Start time
 T = 1  # End time
 num_steps = 1 << n  # Number of time steps
 dt = (T - t) / num_steps  # Time step size
-# TODO increase the number of elements the same way as decreasing dt (mimic n-th order in space and time!)
 nx, ny = 20, 20
 domain = mesh.create_unit_square(MPI.COMM_WORLD, nx, ny, mesh.CellType.triangle)
 V = fem.functionspace(domain, ("Lagrange", 3))
@@ -123,7 +95,6 @@ for i in range(num_stages):
 expr = fem.Expression(u_np1, V.element.interpolation_points)
 
 u_curr.interpolate(expr)
-E_curr = compute_energy(u_curr)
 
 start_time = time.time()
 for n in range(num_steps):

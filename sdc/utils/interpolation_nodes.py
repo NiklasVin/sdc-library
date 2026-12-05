@@ -3,8 +3,11 @@ from enum import Enum
 from qmat import genQCoeffs
 
 class ButcherTableau(object):
-    """Top-level class representing a Butcher tableau encoding
-       a Runge-Kutta method.  It has members
+    """
+    This class was inspired by the implementation:
+    https://github.com/firedrakeproject/Irksome/blob/master/irksome/tableaux/ButcherTableaux.py
+    
+    Top-level class representing a Butcher tableau encoding a Runge-Kutta method.  It has members
 
     :arg A: a 2d array containing the Butcher matrix
     :arg b: a 1d array giving weights assigned to each stage when

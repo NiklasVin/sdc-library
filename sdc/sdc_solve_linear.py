@@ -1,14 +1,8 @@
 from .utils.interpolation_nodes import *
 from .predictor_schemes import PredictorScheme
-from .utils.sdc_cache import SDC_Cache, Cache_Keys
-import ufl
 from dolfinx import fem
-from dolfinx.fem import petsc
-import numpy as np
 from mpi4py import MPI
 from .sdc_solve import SDC_Solver
-from petsc4py import PETSc
-from .solvers.linear_solver import LinearSolver
 from .utils.differential_equation import DifferentialEquation
 from .utils.dirichlet_bc import Dirichlet_BC
 

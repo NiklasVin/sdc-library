@@ -1,8 +1,4 @@
 import sympy as sp
-from dolfinx import fem, default_real_type
-import ufl
-import basix.ufl as bufl
-from enum import Enum
 import argparse
 
 import numpy as np
@@ -21,6 +17,9 @@ class ExactSolution:
 
 
 def get_exact_u_w(kappa):
+    """
+    Get the initial values for the mixed formulation.
+    """
     x_sp, y_sp, t_sp = sp.symbols(['x[0]', 'x[1]', 't'])
     u_exact_sp = sp.sin(2*sp.pi* x_sp) * sp.sin(2*sp.pi*y_sp) * sp.exp(-64*sp.pi*sp.pi*sp.pi*sp.pi*t_sp*kappa)
     u_exact_f = sp.lambdify((x_sp, y_sp, t_sp), u_exact_sp, "numpy")

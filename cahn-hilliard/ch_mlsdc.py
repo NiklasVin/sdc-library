@@ -1,10 +1,9 @@
 from dolfinx import mesh, fem
-from dolfinx.fem import petsc
 from basix import ufl as basixufl
 import ufl
 from dolfinx.io import XDMFFile
 
-from sdc import sdc_solve as ssolver, predictor_schemes as pscheme
+from sdc import predictor_schemes as pscheme
 from sdc.solvers.nonlinear_solver import ConvergenceError
 from sdc import mlsdc_layer as mlsdc_solver
 from sdc.utils.interpolation_nodes import IntegrationType as itype
