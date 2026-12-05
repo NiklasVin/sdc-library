@@ -68,10 +68,10 @@ class BiharmonicBase(ABC):
         num_steps = 1 << n  # Number of time steps
         dt = (self.T - t) / num_steps  # Time step size
 
-        nx, ny = 20, 20
+        nx, ny = 100, 100
         domain = mesh.create_unit_square(comm, nx, ny, mesh.CellType.triangle)
-        V = fem.functionspace(domain, ("Lagrange", 3))
-        P1 = bufl.element("Lagrange", domain.basix_cell(), 3, dtype=default_real_type)
+        V = fem.functionspace(domain, ("Lagrange", 2))
+        P1 = bufl.element("Lagrange", domain.basix_cell(), 2, dtype=default_real_type)
         V_mixed = fem.functionspace(domain, bufl.mixed_element([P1, P1]))
         
         # get initial values (and boundary conditions)
