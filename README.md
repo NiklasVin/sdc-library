@@ -2,7 +2,7 @@
 
 An automated Spectral Deferred Correction (SDC) time-integration library for [FEniCSx](https://fenicsproject.org/), supporting arbitrary Differential-Algebraic Equations (DAEs).
 
-The library was implemented to evaluate the theoretical findings from my Master's thesis *"Solving the Cahn-Hilliard Equation with the Spectral Deferred Correction Method Using Physics-Inspired Preconditioners"* (link to it will be added in the future).
+The library was implemented to evaluate the theoretical findings from my Master's thesis *Solving the Cahn-Hilliard Equation with the Spectral Deferred Correction Method Using Physics-Inspired Preconditioners* (link to it will be added in the future).
 The repository includes all simulation scripts to reproduce the numerical experiments conducted within the thesis.
 
 ## Key Features
