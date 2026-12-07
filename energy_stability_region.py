@@ -3,6 +3,7 @@ from sdc.utils import interpolation_nodes
 
 import numpy as np
 import matplotlib.pyplot as plt
+import os
 
 def plot_stability_region(stability_dict):
     """
@@ -46,6 +47,7 @@ def plot_stability_region(stability_dict):
     plt.show()
 
 def save_stability_boundary(stability_dict, filename="stability_boundary.txt"):
+    os.makedirs(os.path.dirname(filename), exist_ok=True)
     z_values = list(stability_dict.keys())
     r_magnitudes = list(stability_dict.values())
     
@@ -60,7 +62,7 @@ def save_stability_boundary(stability_dict, filename="stability_boundary.txt"):
         f.write("x y\n")
         
         # Loop through each disconnected piece/island found by Matplotlib
-        for i, path in enumerate(contour.collections[0].get_paths()):
+        for i, path in enumerate(contour.get_paths()):
             # If it's not the first piece, write a blank line to signify a break
             if i > 0:
                 f.write("\n")

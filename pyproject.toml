@@ -4,13 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sdc_solve"
-version = "0"
+version = "0.0.1"
 
 dependencies = [
     "fenics-ufl>=2025.2.1",
     "fenics-basix>=0.10.0.post0",
     "fenics-dolfinx>=0.10.0.post0",
-    "qmat"
+    "qmat",
+    "matplotlib>=3.8.0"
 ]
 
 #[tool.setuptools]
