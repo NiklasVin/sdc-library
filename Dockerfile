@@ -6,9 +6,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends bc vim
 
 WORKDIR /workspace
 
-RUN git clone "https://github.com/NiklasVin/sdc-library.git" /workspace/repo
+RUN git clone "https://github.com/NiklasVin/sdc-library.git" /workspace/sdc-library
 
-WORKDIR /workspace/repo
+WORKDIR /workspace/sdc-library
 
 RUN pip install --no-cache-dir qmat sympy && \
     pip install --no-cache-dir --no-build-isolation --no-deps -e .
